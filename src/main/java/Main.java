@@ -1,5 +1,8 @@
+import cli.ConsoleApp;
+import service.AuthService;
+
 public class Main {
     public static void main(String[] args) {
-        System.out.println("ToDo app");
+        new ConsoleApp(new AuthService()).run();
     }
 }
