@@ -8,60 +8,19 @@ import java.util.List;
 import model.Priority;
 import model.Task;
 import model.TodoList;
-import model.User;
 import repository.TaskRepository;
-import repository.TodoListRepository;
 
-public class TodoService {
-    private final AuthService auth;
-    private final TodoListRepository lists;
+public class TaskService {
+    private final ListService lists;
     private final TaskRepository tasks;
 
-    public TodoService(AuthService auth, TodoListRepository lists, TaskRepository tasks) {
-        this.auth = auth;
+    public TaskService(ListService lists, TaskRepository tasks) {
         this.lists = lists;
         this.tasks = tasks;
     }
 
-    public void createList(String name) {
-        String owner = currentUsername();
-        String trimmed = name.strip();
-        if (trimmed.isEmpty() || trimmed.length() > 40) {
-            throw new IllegalArgumentException("List name must be 1 to 40 characters.");
-        }
-        for (TodoList list : getLists()) {
-            if (list.getName().equals(trimmed)) {
-                throw new IllegalArgumentException("You already have a list with this name.");
-            }
-        }
-        lists.save(new TodoList(lists.nextId(), owner, trimmed));
-    }
-
-    public List<TodoList> getLists() {
-        return lists.findByOwner(currentUsername());
-    }
-
-    public String getListName(int listId) {
-        return findOwnList(listId).getName();
-    }
-
-    public int countPending(int listId) {
-        int count = 0;
-        for (Task task : getTasks(listId)) {
-            if (!task.isDone()) count++;
-        }
-        return count;
-    }
-
-    public void deleteList(int listId) {
-        if (!getTasks(listId).isEmpty()) {
-            throw new IllegalArgumentException("Cannot delete: the list is not empty.");
-        }
-        lists.delete(listId);
-    }
-
     public void addTask(int listId, String title, String priority, String due) {
-        findOwnList(listId);
+        lists.getList(listId);
         String newTitle = parseTitle(title);
         Priority newPriority = parsePriority(priority);
         LocalDate newDue = due.isBlank() ? null : parseDue(due);
@@ -69,14 +28,14 @@ public class TodoService {
     }
 
     public List<Task> getTasks(int listId) {
-        findOwnList(listId);
+        lists.getList(listId);
         return tasks.findByListId(listId);
     }
 
     public Task getTask(int taskId) {
         Task task = tasks.findById(taskId)
                 .orElseThrow(() -> new IllegalArgumentException("Not found."));
-        findOwnList(task.getListId());
+        lists.getList(task.getListId());
         return task;
     }
 
@@ -117,7 +76,7 @@ public class TodoService {
     public List<Task> getOverdueTasks() {
         LocalDate today = LocalDate.now();
         List<Task> result = new ArrayList<>();
-        for (TodoList list : getLists()) {
+        for (TodoList list : lists.getLists()) {
             for (Task task : tasks.findByListId(list.getId())) {
                 if (!task.isDone() && task.getDueDate() != null
                         && task.getDueDate().isBefore(today)) {
@@ -127,21 +86,6 @@ public class TodoService {
         }
         result.sort(Comparator.comparing(Task::getDueDate).thenComparingInt(Task::getId));
         return result;
-    }
-
-    private TodoList findOwnList(int listId) {
-        String owner = currentUsername();
-        return lists.findById(listId)
-                .filter(list -> list.getOwnerUsername().equals(owner))
-                .orElseThrow(() -> new IllegalArgumentException("Not found."));
-    }
-
-    private String currentUsername() {
-        User user = auth.getCurrentUser();
-        if (user == null) {
-            throw new IllegalArgumentException("Please log in first.");
-        }
-        return user.getUsername();
     }
 
     private String parseTitle(String title) {
