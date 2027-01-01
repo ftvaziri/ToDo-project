@@ -4,14 +4,16 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import model.User;
+import repository.UserRepository;
 
 public class AuthService {
-    private final Map<String, User> users = new HashMap<>();
+    private final UserRepository users;
+    public AuthService(UserRepository users) {
+        this.users = users;
+    }
     private User currentUser; // null = guest
 
     public void register(String username, String password) {
@@ -19,7 +21,7 @@ public class AuthService {
         if (name.isEmpty() || password.isEmpty()) {
             throw new IllegalArgumentException("Username and password are required.");
         }
-        if (users.containsKey(name)) {
+        if (users.findByUsername(name).isPresent()) {
             throw new IllegalArgumentException("Username is already taken.");
         }
         if (password.length() < 8) {
@@ -28,11 +30,11 @@ public class AuthService {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
         String stored = encode(salt) + ":" + encode(hash(password, salt));
-        users.put(name, new User(name, stored));
+        users.save(new User(name, stored));
     }
 
     public void login(String username, String password) {
-        User user = users.get(username.strip());
+        User user = users.findByUsername(username.strip()).orElse(null);
         if (user == null || !matches(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Wrong username or password.");
         }

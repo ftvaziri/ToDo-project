@@ -6,6 +6,7 @@ import java.util.List;
 import model.TodoList;
 import service.TodoService;
 import model.Task;
+import repository.DataAccessException;
 
 public class ConsoleApp {
     private final Scanner scanner = new Scanner(System.in);
@@ -83,7 +84,7 @@ public class ConsoleApp {
                 } else {
                     System.out.println("Invalid choice.");
                 }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | DataAccessException e) {
                 System.out.println(e.getMessage());
             }
         }
