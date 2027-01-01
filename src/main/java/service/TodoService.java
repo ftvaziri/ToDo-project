@@ -10,6 +10,7 @@ import model.User;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import model.Priority;
+import java.util.Comparator;
 
 public class TodoService {
     private final AuthService auth;
@@ -175,5 +176,25 @@ public class TodoService {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Invalid date. Use YYYY-MM-DD.");
         }
+    }
+
+        public List<Task> getOverdueTasks() {
+        String owner = currentUsername();
+        LocalDate today = LocalDate.now();
+        List<Task> result = new ArrayList<>();
+        for (Task task : tasks.values()) {
+            if (lists.get(task.getListId()).getOwnerUsername().equals(owner)
+                    && !task.isDone()
+                    && task.getDueDate() != null
+                    && task.getDueDate().isBefore(today)) {
+                result.add(task);
+            }
+        }
+        result.sort(Comparator.comparing(Task::getDueDate).thenComparingInt(Task::getId));
+        return result;
+    }
+
+    public String getListName(int listId) {
+        return findOwnList(listId).getName();
     }
 }

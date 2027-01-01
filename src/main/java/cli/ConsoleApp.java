@@ -23,7 +23,8 @@ public class ConsoleApp {
             System.out.println(guest
                     ? "\n1) Register  2) Login  0) Exit"
                     : "\n1) Logout  2) New list  3) My lists  4) Delete list"
-                      + "\n5) Add task  6) Show tasks  7) Edit task  8) Change status  9) Delete task  0) Exit");
+                      + "\n5) Add task  6) Show tasks  7) Edit task  8) Change status"
+                      + "\n9) Delete task   10) Overdue tasks 0) Exit");
             String choice = ask("> ");
             if (choice.equals("0")) return;
             try {
@@ -77,6 +78,8 @@ public class ConsoleApp {
                     } else {
                         System.out.println("Cancelled.");
                     }
+                } else if (!guest && choice.equals("10")) {
+                    showOverdue();
                 } else {
                     System.out.println("Invalid choice.");
                 }
@@ -122,4 +125,16 @@ public class ConsoleApp {
                     + " | " + (task.isDone() ? "Done" : "Not done"));
         }
     }    
+
+    private void showOverdue() {
+        List<Task> tasks = todo.getOverdueTasks();
+        if (tasks.isEmpty()) {
+            System.out.println("No overdue tasks.");
+        }
+        for (Task task : tasks) {
+            System.out.println(task.getId() + ". " + task.getTitle()
+                    + " | " + todo.getListName(task.getListId())
+                    + " | " + task.getDueDate());
+        }
+    }
 }
