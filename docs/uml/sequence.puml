@@ -1,0 +1,32 @@
+@startuml sequence-diagram
+actor User
+participant ConsoleApp
+participant TaskService
+participant ListService
+participant AuthService
+participant "TodoListRepository" as ListRepo
+participant "TaskRepository" as TaskRepo
+
+User -> ConsoleApp : choose "5) Add task", enter list id
+ConsoleApp -> ListService : getList(listId)
+ListService -> AuthService : requireUsername()
+AuthService --> ListService : username
+ListService -> ListRepo : findById(listId)
+ListRepo --> ListService : Optional<TodoList>
+ListService --> ConsoleApp : TodoList
+
+User -> ConsoleApp : title, priority, due date
+ConsoleApp -> TaskService : addTask(listId, title, priority, due)
+TaskService -> ListService : getList(listId)
+ListService -> AuthService : requireUsername()
+AuthService --> ListService : username
+ListService -> ListRepo : findById(listId)
+ListRepo --> ListService : Optional<TodoList>
+ListService --> TaskService : TodoList
+TaskService -> TaskService : validate title, priority, due
+TaskService -> TaskRepo : nextId()
+TaskRepo --> TaskService : id
+TaskService -> TaskRepo : save(task)
+TaskService --> ConsoleApp
+ConsoleApp --> User : "Task added."
+@enduml

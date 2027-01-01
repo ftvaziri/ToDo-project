@@ -1,0 +1,22 @@
+@startuml component-diagram
+
+component "cli" as cli
+component "service" as service
+component "repository (interfaces)" as repository
+component "repository.memory" as memory
+component "model" as model
+component "Main" as main
+
+cli ..> service
+cli ..> model
+cli ..> repository : DataAccessException
+service ..> repository
+service ..> model
+memory ..|> repository
+memory ..> model
+repository ..> model
+
+main ..> cli
+main ..> service
+main ..> memory
+@enduml

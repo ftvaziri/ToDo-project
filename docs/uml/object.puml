@@ -1,0 +1,42 @@
+@startuml object-diagram
+
+object "ali : User" as ali {
+  username = "ali"
+  passwordHash = "salt:hash"
+}
+
+object "uni : TodoList" as uni {
+  id = 1
+  ownerUsername = "ali"
+  name = "uni"
+}
+
+object "home : TodoList" as home {
+  id = 2
+  ownerUsername = "ali"
+  name = "home"
+}
+
+object "hw : Task" as hw {
+  id = 1
+  listId = 1
+  title = "hw"
+  priority = HIGH
+  dueDate = 2027-01-10
+  done = false
+}
+
+object "report : Task" as report {
+  id = 2
+  listId = 1
+  title = "report"
+  priority = MEDIUM
+  dueDate = null
+  done = true
+}
+
+ali -- uni
+ali -- home
+uni -- hw
+uni -- report
+@enduml
