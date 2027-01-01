@@ -1,0 +1,119 @@
+@startuml class-diagram
+left to right direction
+skinparam classAttributeIconSize 0
+
+package cli {
+  class ConsoleApp {
+    +run()
+  }
+}
+
+package service {
+  interface CurrentUser {
+    +requireUsername(): String
+  }
+  interface PasswordHasher {
+    +hash(password: String): String
+    +matches(password: String, storedHash: String): boolean
+  }
+  class Pbkdf2PasswordHasher
+  class AuthService {
+    -currentUser: User
+    +register(username: String, password: String)
+    +login(username: String, password: String)
+    +logout()
+    +getCurrentUser(): User
+    +requireUsername(): String
+  }
+  class ListService {
+    +createList(name: String)
+    +getLists(): List<TodoList>
+    +getList(listId: int): TodoList
+    +getListName(listId: int): String
+    +countPending(listId: int): int
+    +deleteList(listId: int)
+  }
+  class TaskService {
+    +addTask(listId: int, title: String, priority: String, due: String)
+    +getTasks(listId: int): List<Task>
+    +getTask(taskId: int): Task
+    +editTask(taskId: int, title: String, priority: String, due: String)
+    +setDone(taskId: int, done: boolean)
+    +deleteTask(taskId: int)
+    +getOverdueTasks(): List<Task>
+  }
+}
+
+package repository {
+  interface UserRepository {
+    +findByUsername(username: String): Optional<User>
+    +save(user: User)
+  }
+  interface TodoListRepository {
+    +nextId(): int
+    +save(list: TodoList)
+    +findById(id: int): Optional<TodoList>
+    +findByOwner(username: String): List<TodoList>
+    +delete(id: int)
+  }
+  interface TaskRepository {
+    +nextId(): int
+    +save(task: Task)
+    +findById(id: int): Optional<Task>
+    +findByListId(listId: int): List<Task>
+    +delete(id: int)
+  }
+  class DataAccessException
+  class InMemoryUserRepository
+  class InMemoryTodoListRepository
+  class InMemoryTaskRepository
+}
+
+package model {
+  class User {
+    -username: String
+    -passwordHash: String
+  }
+  class TodoList {
+    -id: int
+    -ownerUsername: String
+    -name: String
+  }
+  class Task {
+    -id: int
+    -listId: int
+    -title: String
+    -dueDate: LocalDate
+    -done: boolean
+  }
+  enum Priority {
+    LOW
+    MEDIUM
+    HIGH
+  }
+}
+
+CurrentUser <|.. AuthService
+PasswordHasher <|.. Pbkdf2PasswordHasher
+UserRepository <|.. InMemoryUserRepository
+TodoListRepository <|.. InMemoryTodoListRepository
+TaskRepository <|.. InMemoryTaskRepository
+RuntimeException <|-- DataAccessException
+
+ConsoleApp --> AuthService
+ConsoleApp --> ListService
+ConsoleApp --> TaskService
+ConsoleApp ..> DataAccessException
+
+AuthService --> UserRepository
+AuthService --> PasswordHasher
+ListService --> CurrentUser
+ListService --> TodoListRepository
+ListService --> TaskRepository
+TaskService --> ListService
+TaskService --> TaskRepository
+
+User "1" -- "0..*" TodoList
+TodoList "1" -- "0..*" Task
+Task --> "1" Priority
+@enduml

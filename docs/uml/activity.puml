@@ -1,0 +1,37 @@
+@startuml activity-diagram
+|User|
+start
+:Choose "Add task";
+:Enter list id;
+|System|
+if (List exists and belongs to user?) then (yes)
+  |User|
+  :Enter title, priority, due date;
+  |System|
+  if (Title is 1 to 80 characters?) then (yes)
+    if (Priority is 1, 2 or 3?) then (yes)
+      if (Due date empty?) then (yes)
+      else (no)
+        if (Valid date, today or later?) then (yes)
+        else (no)
+          :Show date error;
+          stop
+        endif
+      endif
+      :Create task with status "not done";
+      :Save task;
+      :Show "Task added";
+    else (no)
+      :Show priority error;
+      stop
+    endif
+  else (no)
+    :Show title error;
+    stop
+  endif
+else (no)
+  :Show "Not found";
+  stop
+endif
+stop
+@enduml

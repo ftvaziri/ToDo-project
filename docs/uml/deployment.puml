@@ -1,0 +1,16 @@
+@startuml deployment-diagram
+
+node "User computer (macOS)" {
+  node "Terminal" as terminal
+  node "JVM (Java 17+)" as jvm {
+    artifact "todo-app (target/classes)" as app
+    storage "In-memory data" as memory
+  }
+}
+
+actor User
+
+User --> terminal : keyboard / screen
+terminal --> app : stdin / stdout
+app --> memory : read / write
+@enduml
