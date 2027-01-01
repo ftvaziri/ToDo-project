@@ -7,12 +7,16 @@ import java.util.Map;
 import model.Task;
 import model.TodoList;
 import model.User;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import model.Priority;
 
 public class TodoService {
     private final AuthService auth;
     private final Map<Integer, TodoList> lists = new LinkedHashMap<>();
     private final Map<Integer, Task> tasks = new LinkedHashMap<>();
     private int nextListId = 1;
+    private int nextTaskId = 1;
 
     public TodoService(AuthService auth) {
         this.auth = auth;
@@ -80,5 +84,96 @@ public class TodoService {
             throw new IllegalArgumentException("Please log in first.");
         }
         return user.getUsername();
+    }
+
+        public void addTask(int listId, String title, String priority, String due) {
+        findOwnList(listId);
+        String newTitle = parseTitle(title);
+        Priority newPriority = parsePriority(priority);
+        LocalDate newDue = due.isBlank() ? null : parseDue(due);
+        int id = nextTaskId++;
+        tasks.put(id, new Task(id, listId, newTitle, newPriority, newDue));
+    }
+
+    public List<Task> getTasks(int listId) {
+        findOwnList(listId);
+        List<Task> result = new ArrayList<>();
+        for (Task task : tasks.values()) {
+            if (task.getListId() == listId) {
+                result.add(task);
+            }
+        }
+        return result;
+    }
+
+    public Task getTask(int taskId) {
+        String owner = currentUsername();
+        Task task = tasks.get(taskId);
+        if (task == null || !lists.get(task.getListId()).getOwnerUsername().equals(owner)) {
+            throw new IllegalArgumentException("Not found.");
+        }
+        return task;
+    }
+
+    // blank = keep the current value, "-" = remove the due date
+    public void editTask(int taskId, String title, String priority, String due) {
+        Task task = getTask(taskId);
+        if (task.isDone()) {
+            throw new IllegalArgumentException("A completed task cannot be edited.");
+        }
+        // validate everything before changing anything
+        String newTitle = title.isBlank() ? task.getTitle() : parseTitle(title);
+        Priority newPriority = priority.isBlank() ? task.getPriority() : parsePriority(priority);
+        LocalDate newDue = task.getDueDate();
+        if (due.strip().equals("-")) {
+            newDue = null;
+        } else if (!due.isBlank()) {
+            newDue = parseDue(due);
+        }
+        task.setTitle(newTitle);
+        task.setPriority(newPriority);
+        task.setDueDate(newDue);
+    }
+
+    public void setDone(int taskId, boolean done) {
+        Task task = getTask(taskId);
+        if (task.isDone() == done) {
+            throw new IllegalArgumentException("The task already has this status.");
+        }
+        task.setDone(done);
+    }
+
+    public void deleteTask(int taskId) {
+        getTask(taskId);
+        tasks.remove(taskId);
+    }
+
+    private String parseTitle(String title) {
+        String trimmed = title.strip();
+        if (trimmed.isEmpty() || trimmed.length() > 80) {
+            throw new IllegalArgumentException("Title must be 1 to 80 characters.");
+        }
+        return trimmed;
+    }
+
+    private Priority parsePriority(String priority) {
+        return switch (priority.strip()) {
+            case "1" -> Priority.LOW;
+            case "2" -> Priority.MEDIUM;
+            case "3" -> Priority.HIGH;
+            default -> throw new IllegalArgumentException("Priority must be 1, 2 or 3.");
+        };
+    }
+
+    private LocalDate parseDue(String due) {
+        try {
+            LocalDate date = LocalDate.parse(due.strip());
+            if (date.isBefore(LocalDate.now())) {
+                throw new IllegalArgumentException("Due date cannot be in the past.");
+            }
+            return date;
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date. Use YYYY-MM-DD.");
+        }
     }
 }
