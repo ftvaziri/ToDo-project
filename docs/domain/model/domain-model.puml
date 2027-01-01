@@ -1,0 +1,136 @@
+@startuml
+title Domain Model
+hide circle
+skinparam classAttributeIconSize 0
+
+' ===== Entities =====
+class User <<Entity>> {
+  - id: UserId
+  - username: Username
+  - passwordHash: PasswordHash
+}
+class Session <<Entity>> {
+  - id: SessionId
+  - userId: UserId
+}
+class TodoList <<Entity>> {
+  - id: TodoListId
+  - ownerId: UserId
+  - name: ListName
+}
+class Task <<Entity>> {
+  - id: TaskId
+  - listId: TodoListId
+  - title: TaskTitle
+  - priority: Priority
+  - dueDate: LocalDate [0..1]
+  - status: TaskStatus
+  + edit(title: TaskTitle, priority: Priority, dueDate: LocalDate): void
+  + changeStatus(status: TaskStatus): void
+  + isOverdue(today: LocalDate): boolean
+}
+
+' ===== Value Objects =====
+class UserId <<Value Object>> {
+  - value: UUID
+}
+class SessionId <<Value Object>> {
+  - value: UUID
+}
+class TodoListId <<Value Object>> {
+  - value: UUID
+}
+class TaskId <<Value Object>> {
+  - value: UUID
+}
+class Username <<Value Object>> {
+  - value: String
+  {static} + of(raw: String): Username
+}
+class Password <<Value Object>> {
+  - value: String
+  {static} + of(raw: String): Password
+}
+class PasswordHash <<Value Object>> {
+  - value: String
+}
+class ListName <<Value Object>> {
+  - value: String
+  {static} + of(raw: String): ListName
+}
+class TaskTitle <<Value Object>> {
+  - value: String
+  {static} + of(raw: String): TaskTitle
+}
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+enum TaskStatus {
+  PENDING
+  DONE
+}
+
+' ===== Services =====
+class RegistrationService <<Service>> {
+  + register(username: String, password: String): User
+}
+class AuthService <<Service>> {
+  + login(username: String, password: String): Session
+  + logout(): void
+}
+class PasswordHasher <<Service>> {
+  + hash(password: Password): PasswordHash
+  + verify(raw: String, hash: PasswordHash): boolean
+}
+class TodoListService <<Service>> {
+  + create(userId: UserId, name: String): TodoList
+  + listAll(userId: UserId): List<TodoList>
+  + countPending(userId: UserId, listId: TodoListId): int
+  + delete(userId: UserId, listId: TodoListId): void
+}
+class TaskService <<Service>> {
+  + add(userId: UserId, listId: TodoListId, title: String, priority: Priority, dueDate: LocalDate): Task
+  + listByList(userId: UserId, listId: TodoListId): List<Task>
+  + edit(userId: UserId, taskId: TaskId, title: String, priority: Priority, dueDate: LocalDate): void
+  + changeStatus(userId: UserId, taskId: TaskId, status: TaskStatus): void
+  + delete(userId: UserId, taskId: TaskId): void
+  + findOverdue(userId: UserId, today: LocalDate): List<Task>
+}
+
+' ===== Repositories =====
+interface UserRepository <<Repository>> {
+  + existsByUsername(username: Username): boolean
+  + findByUsername(username: Username): Optional<User>
+  + save(user: User): void
+}
+interface TodoListRepository <<Repository>> {
+  + findById(id: TodoListId): Optional<TodoList>
+  + findByOwner(ownerId: UserId): List<TodoList>
+  + save(list: TodoList): void
+  + delete(id: TodoListId): void
+}
+interface TaskRepository <<Repository>> {
+  + findById(id: TaskId): Optional<Task>
+  + findByList(listId: TodoListId): List<Task>
+  + save(task: Task): void
+  + delete(id: TaskId): void
+}
+
+' ===== Relations =====
+User "1" -- "0..*" Session : has >
+User "1" -- "0..*" TodoList : owns >
+TodoList "1" -- "0..*" Task : contains >
+
+RegistrationService ..> UserRepository
+RegistrationService ..> PasswordHasher
+AuthService ..> UserRepository
+AuthService ..> PasswordHasher
+AuthService ..> Session
+PasswordHasher ..> Password
+TodoListService ..> TodoListRepository
+TodoListService ..> TaskRepository
+TaskService ..> TaskRepository
+TaskService ..> TodoListRepository
+@enduml
